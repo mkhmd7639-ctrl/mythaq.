@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>ماسح البطاقات الذكي</title>
+<style>
+:root{--bg:#f2f5f9;--ink:#14263a;--muted:#66788a;--blue:#1769aa;--line:#dce4ec}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#10243a,#1769aa);color:#fff;padding:23px 17px 28px}
+header h1{font-size:23px;margin:0 0 8px}header p{margin:0;color:#d8e8f5;font-size:13px;line-height:1.8}
+main{max-width:760px;margin: auto;padding:15px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:14px;box-shadow:0 5px 18px #18324a0a}
+h2{font-size:17px;margin:0 0 13px}.hint{font-size:12px;color:var(--muted);line-height:1.8}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+button,.filebtn,select{font:inherit;border:0;border-radius:11px;padding:12px 13px;cursor:pointer}
+button,.filebtn{background:#e9f2fa;color:#15578b;font-weight:bold}
+button.primary{background:var(--blue);color:white}
+button.dark{background:#20384e;color:#fff}
+button.danger{background:#fff0f0;color:#a83232}
+button:disabled{opacity:.45;cursor:not-allowed}
+video{width:100%;max-height:340px;background:#101820;border-radius:13px;display:none;object-fit:contain}
+.preview{width:100%;max-height:360px;object-fit:contain;background:#f5f7fa;border:1px dashed #cbd6e0;border-radius:13px;display:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}.actions>*{flex:1;min-width:120px}
+input[type=file]{display:none}
+select{background:#f3f6f9;border:1px solid var(--line);width:100%;color:var(--ink)}
+.status{padding:10px;border-radius:10px;background:#f1f6fb;color:#42617d;font-size:12px;line-height:1.7;margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.side{border:1px solid var(--line);border-radius:13px;padding:10px;min-width:0}
+.side h3{font-size:14px;margin:0 0 8px}.thumb{width:100%;height:105px;object-fit:contain;background:#f4f6f8;border-radius:8px}
+.side small{display:block;color:var(--muted);margin-top:7px}
+label{display:block;font-size:13px;margin:10px 0 7px;font-weight:bold}
+.checkrow{display:flex;align-items:center;gap:9px;font-size:13px;margin:12px 0}
+footer{text-align:center;color:#8291a0;font-size:11px;padding:12px}
+@media(max-width:420px){header h1{font-size:20px}.grid{gap:7px}.side{padding:8px}.actions>*{min-width:100%}}
+</style>
+</head>
+<body>
+<header>
+<h1>ماسح البطاقات الذكي</h1>
+<p>صوّر وجهي البطاقة، حسّن الصورة، ثم احفظها في ملف PDF بجودة مرتفعة.</p>
+</header>
+<main>
+<section class="panel">
+<h2>1. اختر طريقة التصوير</h2>
+<div class="tabs">
+<button class="primary" id="startCam">فتح الكاميرا</button>
+<label class="filebtn" style="text-align:center;margin:0">اختيار صورة من الهاتف<input id="upload" type="file" accept="image/*"></label>
+</div>
+<video id="video" autoplay playsinline></video>
+<div class="actions" id="cameraActions" style="display:none">
+<button class="primary" id="capture">التقاط الصورة</button>
+<button class="dark" id="switchCam">تبديل الكاميرا</button>
+<button class="danger" id="stopCam">إغلاق الكاميرا</button>
+</div>
+<div class="status" id="status">ابدأ بالكاميرا أو اختر صورة محفوظة في هاتفك.</div>
+</section>
+
+<section class="panel">
+<h2>2. صورة البطاقة</h2>
+<div class="grid">
+<div class="side">
+<h3>الوجه الأمامي</h3>
+<img id="frontPreview" class="thumb" alt="معاينة الوجه الأمامي">
+<small id="frontState">لم تتم إضافة صورة</small>
+<div class="actions"><button id="frontPick">إضافة الأمامي</button><button class="danger" id="frontClear">مسح</button></div>
+</div>
+<div class="side">
+<h3>الوجه الخلفي</h3>
+<img id="backPreview" class="thumb" alt="معاينة الوجه الخلفي">
+<small id="backState">لم تتم إضافة صورة</small>
+<div class="actions"><button id="backPick">إضافة الخلفي</button><button class="danger" id="backClear">مسح</button></div>
+</div>
+</div>
+<input id="frontFile" type="file" accept="image/*">
+<input id="backFile" type="file" accept="image/*">
+<p class="hint">اختر الوجه المطلوب أولاً من أزرار الإضافة، ثم التقط الصورة بالكاميرا أو اخترها من المعرض.</p>
+</section>
+
+<section class="panel">
+<h2>3. تحسين الصورة ومعاينتها</h2>
+<img id="editPreview" class="preview" alt="معاينة الصورة المعالجة">
+<div class="actions">
+<button id="autoCrop">اكتشاف البطاقة وقصها تلقائياً</button>
+<button id="enhance">تحسين الوضوح والإضاءة</button>
+<button id="rotate">تدوير 90°</button>
+</div>
+<p class="hint">اكتشاف الحدود يعتمد على وضوح البطاقة واختلاف لونها عن الخلفية. راجع النتيجة قبل اعتمادها؛ وإذا لم ينجح الاكتشاف يمكنك استخدام الصورة الأصلية.</p>
+</section>
+
+<section class="panel">
+<h2>4. إعداد ملف PDF</h2>
+<label for="layout">طريقة ترتيب الوجهين</label>
+<select id="layout">
+<option value="separate">كل وجه في صفحة مستقلة (صفحتان)</option>
+<option value="together">الأمامي والخلفي في صفحة واحدة</option>
+</select>
+<label for="paper">حجم الورق</label>
+<select id="paper">
+<option value="a4">A4</option><option value="a5">A5</option><option value="card">مقاس البطاقة</option>
+</select>
+<label class="checkrow"><input type="checkbox" id="fit" checked> ملاءمة الصور داخل الصفحة دون قص</label>
+<button class="primary" style="width:100%;font-size:16px" id="makePdf">حفظ البطاقة بصيغة PDF</button>
+<div class="status">تتم معالجة الصور محلياً داخل المتصفح. لا ترفع صورك إلى الموقع أو تشاركها مع الآخرين.</div>
+</section>
+<footer>ماسح البطاقات الذكي · نسخة تعمل من المتصفح</footer>
+</main>
+
+<script src="https://docs.opencv.org/4.x/opencv.js" async onload="window.cvReady=true"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let stream=null, facing='environment', target='front', images={front:null,back:null}, currentSide='front';
+const status=(s)=>$('status').textContent=s;
+function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('video').style.display='none';$('cameraActions').style.display='none'}
+async function startCamera(){
+ try{
+  stopCamera();
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2160}}});
+  $('video').srcObject=stream;$('video').style.display='block';$('cameraActions').style.display='flex';
+  status('الكاميرا جاهزة. ضع البطاقة كاملة داخل الإطار ثم التقط الصورة.');
+ }catch(e){status('تعذر فتح الكاميرا. اسمح للمتصفح باستخدام الكاميرا أو اختر صورة من المعرض.')}
+}
+$('startCam').onclick=startCamera;
+$('stopCam').onclick=stopCamera;
+$('switchCam').onclick=()=>{facing=facing==='environment'?'user':'environment';startCamera()};
+function showSide(side){
+ const img=images[side];
+ $(side+'Preview').src=img||'';$(side+'Preview').style.display=img?'block':'none';
+ $(side+'State').textContent=img?'تمت إضافة الصورة':'لم تتم إضافة صورة';
+ if(img){$('editPreview').src=img;$('editPreview').style.display='block';currentSide=side}
+}
+function setImage(side,data){images[side]=data;showSide(side);status(side==='front'?'تم حفظ صورة الوجه الأمامي مؤقتاً.':'تم حفظ صورة الوجه الخلفي مؤقتاً.')}
+$('frontPick').onclick=()=>{$('frontFile').click()};
+$('backPick').onclick=()=>{$('backFile').click()};
+$('frontClear').onclick=()=>{images.front=null;showSide('front')};
+$('backClear').onclick=()=>{images.back=null;showSide('back')};
+$('frontFile').onchange=e=>readFile(e,'front');
+$('backFile').onchange=e=>readFile(e,'back');
+$('upload').onchange=e=>readFile(e,target);
+function readFile(e,side){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>setImage(side,r.result);r.readAsDataURL(f);e.target.value=''}
+$('capture').onclick=()=>{
+ const v=$('video');if(!v.videoWidth)return;
+ const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+ c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+ setImage(target,c.toDataURL('image/jpeg',0.98));
+ target=target==='front'?'back':'front';
+ status('تم الالتقاط. الصورة التالية ستُحفظ في خانة '+(target==='front'?'الأمامي':'الخلفي')+'.');
+};
+$('frontPick').addEventListener('click',()=>target='front');
+$('backPick').addEventListener('click',()=>target='back');
+function loadImage(data){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=data})}
+function canvasData(c){return c.toDataURL('image/jpeg',0.98)}
+$('autoCrop').onclick=async()=>{
+ const data=images[currentSide];if(!data){status('أضف صورة أولاً.');return}
+ if(!window.cvReady||!window.cv){status('مكتبة المعالجة الذكية ما زالت تُحمّل. جرّب بعد لحظات.');return}
+ try{
+  const im=await loadImage(data), src=document.createElement('canvas');src.width=im.naturalWidth;src.height=im.naturalHeight;src.getContext('2d').drawImage(im,0,0);
+  let mat=cv.imread(src), gray=new cv.Mat(),blur=new cv.Mat(),edges=new cv.Mat(),contours=new cv.MatVector(),hierarchy=new cv.Mat();
+  cv.cvtColor(mat,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);cv.Canny(blur,edges,50,150);
+  let kernel=cv.Mat.ones(5,5,cv.CV_8U);cv.dilate(edges,edges,kernel);
+  cv.findContours(edges,contours,hierarchy,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
+  let best=null,bestArea=0;
+  for(let i=0;i<contours.size();i++){
+   let cnt=contours.get(i), peri=cv.arcLength(cnt,true), approx=new cv.Mat();
+   cv.approxPolyDP(cnt,approx,0.02*peri,true);
+   let area=Math.abs(cv.contourArea(approx));
+   if(approx.rows===4&&area>bestArea&&area>mat.cols*mat.rows*.08){best=approx.clone();bestArea=area}
+   approx.delete();cnt.delete();
+  }
+  if(!best)throw Error('لم يتم العثور على حدود واضحة للبطاقة');
+  let pts=[];for(let i=0;i<4;i++)pts.push({x:best.intAt(i,0),y:best.intAt(i,1)});
+  const sum=p=>p.x+p.y,diff=p=>p.x-p.y;
+  const tl=pts.reduce((a,b)=>sum(a)<sum(b)?a:b),br=pts.reduce((a,b)=>sum(a)>sum(b)?a:b);
+  const tr=pts.reduce((a,b)=>diff(a)>diff(b)?a:b),bl=pts.reduce((a,b)=>diff(a)<diff(b)?a:b);
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  let w=Math.round(Math.max(dist(tl,tr),dist(bl,br))),h=Math.round(Math.max(dist(tl,bl),dist(tr,br)));
+  let out=new cv.Mat(),srcTri=cv.matFromArray(4,1,cv.CV_32FC2,[tl.x,tl.y,tr.x,tr.y,br.x,br.y,bl.x,bl.y]),dstTri=cv.matFromArray(4,1,cv.CV_32FC2,[0,0,w-1,0,w-1,h-1,0,h-1]);
+  let M=cv.getPerspectiveTransform(srcTri,dstTri);cv.warpPerspective(mat,out,M,new cv.Size(w,h),cv.INTER_CUBIC,cv.BORDER_REPLICATE);
+  let result=document.createElement('canvas');cv.imshow(result,out);setImage(currentSide,canvasData(result));status('تم اكتشاف حدود البطاقة وتصحيح المنظور. راجع النتيجة.');
+  mat.delete();gray.delete();blur.delete();edges.delete();contours.delete();hierarchy.delete();kernel.delete();best.delete();out.delete();srcTri.delete();dstTri.delete();M.delete();
+ }catch(err){status('لم ينجح القص التلقائي: '+err.message+'. استخدم الصورة الأصلية أو أعد التصوير على خلفية متباينة.')}
+};
+$('enhance').onclick=async()=>{
+ if(!images[currentSide]){status('أضف صورة أولاً.');return}
+ const im=await loadImage(images[currentSide]),c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+ const x=c.getContext('2d');x.filter='contrast(1.12) brightness(1.04) saturate(1.04)';x.drawImage(im,0,0);setImage(currentSide,canvasData(c));status('تم تطبيق تحسين خفيف للصورة.');
+};
+$('rotate').onclick=async()=>{
+ if(!images[currentSide]){status('أضف صورة أولاً.');return}
+ const im=await loadImage(images[currentSide]),c=document.createElement('canvas');c.width=im.naturalHeight;c.height=im.naturalWidth;
+ const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(im,-im.naturalWidth/2,-im.naturalHeight/2);setImage(currentSide,canvasData(c));
+};
+$('makePdf').onclick=async()=>{
+ if(!images.front&&!images.back){status('أضف صورة واحدة على الأقل قبل إنشاء PDF.');return}
+ if(!window.jspdf){status('مكتبة PDF لم تكتمل. تأكد من اتصال الإنترنت ثم أعد المحاولة.');return}
+ const {jsPDF}=window.jspdf,layout=$('layout').value,paper=$('paper').value,fit=$('fit').checked;
+ let pdf;
+ if(paper==='card')pdf=new jsPDF({orientation:'landscape',unit:'mm',format:[85.6,54]});
+ else pdf=new jsPDF({orientation:'portrait',unit:'mm',format:paper});
+ const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),margin=paper==='card'?3:12;
+ async function addImage(data,x,y,w,h){
+  const im=await loadImage(data);let iw=im.naturalWidth,ih=im.naturalHeight,ratio=Math.min(w/iw,h/ih);
+  if(!fit)ratio=Math.max(w/iw,h/ih);
+  const dw=iw*ratio,dh=ih*ratio;pdf.addImage(data,'JPEG',x+(w-dw)/2,y+(h-dh)/2,dw,dh,undefined,'FAST');
+ }
+ const entries=[images.front,images.back].filter(Boolean);
+ if(layout==='separate'){
+  for(let i=0;i<entries.length;i++){if(i>0)pdf.addPage();await addImage(entries[i],margin,margin,pw-2*margin,ph-2*margin)}
+ }else{
+  const gap=6,availableW=pw-2*margin,half=(availableW-gap)/2;
+  for(let i=0;i<entries.length;i++)await addImage(entries[i],margin+i*(half+gap),margin,half,ph-2*margin);
+ }
+ pdf.save('بطاقتي-الممسوحة.pdf');status('تم إنشاء ملف PDF. تحقق من مجلد التنزيلات في هاتفك.');
+};
+</script>
+</body></html>
